@@ -1,0 +1,7 @@
+[
+  {"conversation_id": "C1001", "message_id": "M1004", "user_id": 1001, "role": "assistant", "message": "Your order is being prepared for dispatch.", "timestamp": "2026-01-17T09:01:20Z"},
+  {"conversation_id": "C1002", "message_id": "M2003", "user_id": 1002, "role": "user", "message": "  Thanks, I will pay by UPI.  ", "timestamp": "2026-01-17T10:16:10Z"},
+  {"conversation_id": "C1005", "message_id": "M5001", "user_id": 1012, "role": "user", "message": "Is express delivery available in Trichy?", "timestamp": "2026-01-20T12:05:00Z"},
+  {"conversation_id": "C1005", "message_id": "M5002", "user_id": 1012, "role": "assistant", "message": "Yes, express delivery is available.", "timestamp": "2026-01-20T12:05:20Z"},
+  {"conversation_id": "C1005", "message_id": "M5003", "user_id": 1012, "role": "system", "message": "Internal routing note.", "timestamp": "2026-01-20T12:05:21Z"}
+]

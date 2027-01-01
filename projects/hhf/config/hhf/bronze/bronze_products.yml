@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: bronze.bronze_products — FULL LOAD (no Auto Loader).
+# A materialized view over a BATCH read of every CSV in the products folder:
+# each pipeline update recomputes it from the complete file set and swaps the
+# result in atomically, so the previous data is replaced only when the
+# refresh succeeds (a failed update leaves the last good version in place).
+#
+# The reader schema is the inspected file header, all STRING (raw fidelity),
+# plus _corrupt_record: PERMISSIVE mode puts a malformed line there instead of
+# failing the load.
+schema_version: 1
+name: bronze_products
+comment: Raw product catalogue, fully reloaded from the SFTP landing Volume on every update (batch CSV).
+source:
+  kind: files
+  path_conf: datalab.products_landing_path
+  format: csv
+  options:
+    header: "true"
+    mode: PERMISSIVE
+    columnNameOfCorruptRecord: _corrupt_record
+  reader_schema: >-
+    product_id STRING, product_name STRING, category STRING, price STRING,
+    updated_at STRING, _corrupt_record STRING
+transform:
+  - function: hhf.add_ingestion_metadata
+target:
+  kind: materialized_view

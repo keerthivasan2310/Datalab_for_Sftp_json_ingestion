@@ -1,0 +1,45 @@
+# Lakeflow Spark Declarative Pipeline for the hhf domain (bronze → silver → gold).
+# Source code: ../src/hhf_etl/transformations/*.py (the 3-line generate()
+# entrypoint); datasets come from config/hhf/. Paths are relative to THIS file.
+#
+# Orchestration: ONE pipeline. SDP derives the task graph from the datasets'
+# reads, so each silver table runs after its bronze table, each gold table
+# after its silver table, and the three independent chains (chat / customers /
+# products) run in parallel. Checkpoints + Auto Loader schema locations are
+# managed by SDP per streaming table (separate for chat and customers).
+
+resources:
+  pipelines:
+    hhf_etl:
+      name: hhf_etl
+      catalog: ${var.hhf_catalog}
+      schema: ${var.silver_schema}
+      serverless: true
+      channel: CURRENT
+      root_path: "../src/hhf_etl"
+
+      libraries:
+        - glob:
+            include: ../src/hhf_etl/transformations/**
+
+      environment:
+        environment_version: "4"
+        dependencies:
+          # datalab FRAMEWORK wheel — see var.hhf_datalab_wheel (variables/medallion.yml).
+          - ${var.hhf_datalab_wheel}
+          # This domain's wheel — built by the bundle's hhf_etl_wheel artifact.
+          - ../../../dist/hhf_etl-*.whl
+
+      # Surfaced to pipeline code as Spark conf (datalab.config.pipeline_conf).
+      configuration:
+        datalab.env: ${bundle.target}
+        datalab.catalog: ${var.hhf_catalog}
+        datalab.bronze_schema: ${var.bronze_schema}
+        datalab.silver_schema: ${var.silver_schema}
+        datalab.gold_schema: ${var.gold_schema}
+        datalab.chat_landing_path: ${var.hhf_chat_landing_path}
+        datalab.customers_landing_path: ${var.hhf_customers_landing_path}
+        datalab.products_landing_path: ${var.hhf_products_landing_path}
+        datalab.config_dir: ${workspace.file_path}/projects/hhf/config/hhf
+
+      permissions: ${var.pipeline_permissions}

@@ -1,0 +1,78 @@
+schema_version: 1
+name: silver_customers
+comment: Validated customer profile with one current record per customer_id.
+
+source:
+  kind: table
+  name: bronze_customers
+  layer: bronze
+  as_stream: true
+
+columns:
+  - name: customer_id
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+
+  - name: customer_name
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+
+  - name: email
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_valid_email }
+
+  - name: city
+    type: string
+
+  - name: created_at
+    type: timestamp
+
+  - name: updated_at
+    type: timestamp
+
+  - name: _rescued_data
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_null }
+
+  - name: source_file
+    type: string
+
+  - name: ingestion_timestamp
+    type: timestamp
+
+transform:
+  - function: sftp_demo.normalize_numeric_id
+    args: { columns: [customer_id] }
+
+  - function: sftp_demo.trim_strings
+    args: { columns: [customer_name, email, city] }
+
+  - function: sftp_demo.lowercase
+    args: { columns: [email] }
+
+  - function: sftp_demo.coalesce_columns
+    args:
+      target: change_sequence_ts
+      columns: [updated_at, created_at, ingestion_timestamp]
+
+quality:
+  quarantine:
+    name: quarantine_customers
+    include_warnings: false
+
+target:
+  kind: streaming_table
+  cdc:
+    keys: [customer_id]
+    sequence_by: [change_sequence_ts, ingestion_timestamp]
+    scd_type: 2
+    track_history_except_columns: [change_sequence_ts, source_file, ingestion_timestamp]
+    except_columns: [_rescued_data]

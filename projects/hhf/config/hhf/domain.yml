@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../../schemas/domain_config.schema.json
+#
+# hhf domain — chat (JSON), customers (CSV) and products (CSV) landed by SFTP
+# into the hhf.bronze.raw_files Volume, processed bronze → silver → gold.
+#
+# Environment-agnostic by construction: catalog/schema values are pipeline-conf
+# KEYS resolved per target through bundle variables. Never a literal name here.
+schema_version: 1
+domain: hhf
+imports: # python modules registering this domain's @transform functions
+  - hhf_etl.transforms.common
+  - hhf_etl.transforms.customers
+  - hhf_etl.transforms.products
+  - hhf_etl.transforms.chat
+catalog_conf: datalab.catalog
+dq:
+  # dqx result columns. Every quarantine table carries `rejection_reason`: an
+  # array of {name, message, columns, filter, function, run_time, user_metadata}
+  # — one entry per failed error rule, so several failures on a row are all kept.
+  result_columns:
+    errors: rejection_reason
+    warnings: dq_warnings
+layers:
+  bronze:
+    schema_conf: datalab.bronze_schema
+    table_properties:
+      datalab.layer: bronze
+  silver:
+    schema_conf: datalab.silver_schema
+    table_properties:
+      datalab.layer: silver
+  gold:
+    schema_conf: datalab.gold_schema
+    table_properties:
+      datalab.layer: gold

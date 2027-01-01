@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: gold.gold_chat_analytics — business aggregate (materialized view), recomputed
+# from the validated silver table on every update, so it always reflects the
+# latest valid silver data.
+schema_version: 1
+name: gold_chat_analytics
+comment: Chat KPIs in long format — totals, by role, by date, per conversation, top conversations.
+source:
+  kind: table
+  name: silver_chat_messages
+  layer: silver # batch read of the validated silver table
+transform:
+  - function: hhf.chat_analytics
+target:
+  kind: materialized_view

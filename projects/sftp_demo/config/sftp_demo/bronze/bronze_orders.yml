@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+
+schema_version: 1
+
+name: bronze_orders
+
+comment: Raw order records ingested incrementally from the SFTP source using Auto Loader JSON.
+
+source:
+  kind: cloud_files
+  path_conf: datalab.orders_sftp_path
+  format: json
+  options:
+    cloudFiles.inferColumnTypes: "false"
+    cloudFiles.schemaEvolutionMode: addNewColumns
+    mode: PERMISSIVE
+    rescuedDataColumn: _rescued_data
+  add_lineage: false
+
+transform:
+  - function: sftp_demo.add_customer_metadata   # also adds _file_time
+
+backfill:
+  - name: orders_history
+    comment: Old order files, loaded once.
+    source:
+      kind: files
+      path_conf: datalab.orders_history_path
+      format: json
+      reader_schema: "order_id STRING, customer_id STRING, amount STRING, _rescued_data STRING"
+      options:
+        mode: PERMISSIVE
+        rescuedDataColumn: _rescued_data
+
+target:
+  kind: streaming_table

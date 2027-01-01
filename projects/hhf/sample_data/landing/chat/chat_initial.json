@@ -1,0 +1,82 @@
+[
+  {
+    "conversation_id": "C1001",
+    "message_id": "M1001",
+    "user_id": 1001,
+    "role": "user",
+    "message": "Hi, I need help tracking my order.",
+    "timestamp": "2026-01-17T09:00:00Z"
+  },
+  {
+    "conversation_id": "C1001",
+    "message_id": "M1002",
+    "user_id": 1001,
+    "role": "assistant",
+    "message": "Sure. Please share your order number.",
+    "timestamp": "2026-01-17T09:00:15Z"
+  },
+  {
+    "conversation_id": "C1001",
+    "message_id": "M1003",
+    "user_id": 1001,
+    "role": "user",
+    "message": "My order number is ORD-5001.",
+    "timestamp": "2026-01-17T09:01:00Z"
+  },
+  {
+    "conversation_id": "C1001",
+    "message_id": "M1004",
+    "user_id": 1001,
+    "role": "assistant",
+    "message": "Your order is being prepared for dispatch.",
+    "timestamp": "2026-01-17T09:01:20Z"
+  },
+  {
+    "conversation_id": "C1002",
+    "message_id": "M2001",
+    "user_id": 1002,
+    "role": "user",
+    "message": "What payment methods do you accept?",
+    "timestamp": "2026-01-17T10:15:00Z"
+  },
+  {
+    "conversation_id": "C1002",
+    "message_id": "M2002",
+    "user_id": 1002,
+    "role": "assistant",
+    "message": "We accept cards, UPI and net banking.",
+    "timestamp": "2026-01-17T10:15:30Z"
+  },
+  {
+    "conversation_id": "C1003",
+    "message_id": "M3001",
+    "user_id": 1003,
+    "role": "user",
+    "message": "Can I return a product after 10 days?",
+    "timestamp": "2026-01-18T08:20:00Z"
+  },
+  {
+    "conversation_id": "C1003",
+    "message_id": "M3002",
+    "user_id": 1003,
+    "role": "assistant",
+    "message": "Returns depend on the product category and return policy.",
+    "timestamp": "2026-01-18T08:20:45Z"
+  },
+  {
+    "conversation_id": "C1004",
+    "message_id": "M4001",
+    "user_id": 1004,
+    "role": "system",
+    "message": "This role is outside the allowed business roles.",
+    "timestamp": "2026-01-18T09:10:00Z"
+  },
+  {
+    "conversation_id": null,
+    "message_id": "M4002",
+    "user_id": 1004,
+    "role": "user",
+    "message": "I need an invoice copy.",
+    "timestamp": "not-a-timestamp"
+  }
+]

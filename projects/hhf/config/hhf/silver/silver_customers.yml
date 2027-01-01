@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: silver.silver_customers — current customer profile per
+# customer_id (SCD1), incremental from bronze_customers.
+#
+# Flow (all framework-generated):  columns: mapping (ANSI-safe try_cast)
+#   → transform: steps → dqx rules → error rows to quarantine_customers
+#   (with rejection_reason) → AUTO CDC upsert by customer_id.
+# AUTO CDC is the MERGE: a re-delivered or duplicate record updates the same
+# row (never a second one), a late-arriving OLDER record cannot overwrite a
+# newer one (ordered by change_sequence_ts), and nothing is ever deleted —
+# no apply_as_deletes is configured, so incremental input only inserts/updates.
+schema_version: 1
+name: silver_customers
+comment: Validated, de-duplicated customer profile (one row per customer_id, SCD1).
+source:
+  kind: table
+  name: bronze_customers
+  layer: bronze
+  as_stream: true
+columns:
+  - name: customer_id
+    type: string
+    quality:
+      - criticality: error # rows without an id never reach silver
+        check: { function: is_not_null_and_not_empty }
+  - name: customer_name
+    type: string
+    quality:
+      - criticality: error # required column
+        check: { function: is_not_null_and_not_empty }
+  - name: email
+    type: string
+    quality:
+      - criticality: error # invalid emails are quarantined, not kept
+        filter: email IS NOT NULL
+        check: { function: is_valid_email } # dqx built-in — no hand-rolled regex
+  - name: city
+    type: string
+  - name: created_at
+    type: timestamp # malformed → NULL (try_cast), never a stream failure
+  - name: created_at_raw # the original text, kept as evidence for the rule below
+    source: created_at
+    type: string
+    quality:
+      - criticality: warn # bad timestamps are flagged, the customer is kept
+        check: { function: is_valid_timestamp }
+  - name: updated_at
+    type: timestamp
+  - name: updated_at_raw
+    source: updated_at
+    type: string
+    quality:
+      - criticality: warn
+        check: { function: is_valid_timestamp }
+  - name: _rescued_data # Auto Loader: fields of a malformed CSV row
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_null }
+  - name: source_file
+    type: string
+  - name: ingestion_timestamp
+    type: timestamp
+transform:
+  - function: hhf.normalize_numeric_id # "1001.0" → "1001"
+    args: { columns: [customer_id] }
+  - function: hhf.trim_strings
+    args: { columns: [customer_name, email, city] }
+  - function: hhf.lowercase
+    args: { columns: [email] }
+  - function: hhf.coalesce_columns # never-NULL CDC ordering column
+    args:
+      target: change_sequence_ts
+      columns: [updated_at, created_at, ingestion_timestamp]
+quality:
+  quarantine:
+    name: quarantine_customers
+    include_warnings: false # quarantine == exactly the rows kept out of silver
+target:
+  kind: streaming_table
+  cdc:
+    keys: [customer_id]
+    sequence_by: [change_sequence_ts, ingestion_timestamp] # 2nd field breaks ties
+    scd_type: 1
+    except_columns: [_rescued_data] # always NULL on valid rows

@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+
+schema_version: 1
+name: bronze_customers
+
+comment: Raw customer records ingested incrementally from SFTP using Auto Loader (append-only; silver keeps the latest record).
+
+source:
+  kind: cloud_files
+  path_conf: datalab.customers_sftp_path
+  format: csv
+  options:
+    header: "true"
+    cloudFiles.inferColumnTypes: "false"
+    cloudFiles.schemaEvolutionMode: addNewColumns
+    cloudFiles.allowOverwrites: "true"
+    mode: PERMISSIVE
+    rescuedDataColumn: _rescued_data
+  add_lineage: false
+
+transform:
+  - function: sftp_demo.add_customer_metadata
+
+target:
+  kind: streaming_table

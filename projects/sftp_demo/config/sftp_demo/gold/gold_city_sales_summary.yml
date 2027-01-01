@@ -1,0 +1,14 @@
+schema_version: 1
+name: gold_city_sales_summary
+comment: City-wise sales amount, order count and distinct customers.
+
+source:
+  kind: table
+  name: silver_orders
+  layer: silver
+
+transform:
+  - function: sftp_demo.city_sales_summary
+
+target:
+  kind: materialized_view

@@ -1,0 +1,20 @@
+# hhf_etl — the hhf domain package (chat / customers / products medallion).
+#
+# A uv-workspace MEMBER of the root datalab project. Built as its OWN wheel by
+# the bundle's `artifacts:` (`uv build --package hhf_etl`) and installed into
+# the pipeline's serverless environment next to the framework wheel from the
+# UC Volume. `datalab` is environment-provided (not a runtime dependency).
+
+[build-system]
+requires      = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name            = "hhf_etl"
+version         = "0.1.0"
+description     = "hhf domain: SFTP-landed chat (JSON), customers and products (CSV) — bronze → silver → gold on the datalab framework."
+requires-python = ">=3.12,<3.14"
+dependencies    = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hhf_etl"]

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: gold.gold_product_summary — business aggregate (materialized view), recomputed
+# from the validated silver table on every update, so it always reflects the
+# latest valid silver data.
+schema_version: 1
+name: gold_product_summary
+comment: Product counts and average/min/max price overall and per category.
+source:
+  kind: table
+  name: silver_products
+  layer: silver # batch read of the validated silver table
+transform:
+  - function: hhf.product_summary
+target:
+  kind: materialized_view

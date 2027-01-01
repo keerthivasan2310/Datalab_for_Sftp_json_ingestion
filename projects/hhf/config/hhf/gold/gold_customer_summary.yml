@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: gold.gold_customer_summary — business aggregate (materialized view), recomputed
+# from the validated silver table on every update, so it always reflects the
+# latest valid silver data.
+schema_version: 1
+name: gold_customer_summary
+comment: Customer counts overall and per city, valid-email counts, first/last registration.
+source:
+  kind: table
+  name: silver_customers
+  layer: silver # batch read of the validated silver table
+transform:
+  - function: hhf.customer_summary
+target:
+  kind: materialized_view

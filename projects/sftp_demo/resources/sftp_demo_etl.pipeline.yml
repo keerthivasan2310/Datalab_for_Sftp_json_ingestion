@@ -1,0 +1,37 @@
+
+# Lakeflow Spark Declarative Pipeline for the sftp_demo domain.
+# Source code: ../src/sftp_demo_etl/transformations/pipeline.py
+# Dataset configurations: config/sftp_demo/
+
+resources:
+  pipelines:
+    sftp_demo_etl:
+      name: sftp_demo_etl
+      catalog: ${var.sftp_demo_catalog}
+      schema: ${var.silver_schema}
+      serverless: true
+      channel: CURRENT
+      root_path: "../src/sftp_demo_etl"
+
+      libraries:
+        - glob:
+            include: ../src/sftp_demo_etl/transformations/**
+
+      environment:
+        environment_version: "4"
+        dependencies:
+          - ${var.sftp_demo_datalab_wheel}
+          - ../../../dist/sftp_demo_etl-*.whl
+
+      configuration:
+        datalab.env: ${bundle.target}
+        datalab.catalog: ${var.sftp_demo_catalog}
+        datalab.bronze_schema: ${var.bronze_schema}
+        datalab.silver_schema: ${var.silver_schema}
+        datalab.gold_schema: ${var.gold_schema}
+        datalab.customers_sftp_path: ${var.sftp_demo_customers_sftp_path}
+        datalab.orders_sftp_path: ${var.sftp_demo_orders_sftp_path}
+        datalab.orders_history_path: ${var.sftp_demo_orders_history_path}
+        datalab.config_dir: ${workspace.file_path}/projects/sftp_demo/config/sftp_demo
+
+      permissions: ${var.pipeline_permissions}

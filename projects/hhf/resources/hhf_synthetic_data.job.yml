@@ -1,0 +1,85 @@
+# Synthetic sample-data generator (python-file lane, ON-DEMAND).
+#
+# Writes one batch of chat JSON + customer CSV + product CSV into the sample UC
+# Volume (var.hhf_synthetic_root, default /Volumes/<catalog>/bronze/synthetic),
+# laid out exactly like the SFTP landing folders so `hhf_etl` can ingest it
+# unchanged (point var.hhf_landing_root at this volume to try it).
+#
+# This is edge work, not a medallion table: it produces FILES and never writes
+# an SDP-owned table (single-writer invariant). No trigger — a human or an
+# operator decides when a sample batch is wanted:
+#   databricks bundle run hhf_synthetic_data -t dev
+#
+# The volume itself is OUT-OF-BAND UC setup (like every other Volume here):
+#   databricks volumes create <catalog> bronze synthetic MANAGED
+# The task fails fast, naming this, when the volume is missing.
+
+resources:
+  jobs:
+    hhf_synthetic_data:
+      name: hhf_synthetic_data
+
+      # One batch at a time: two concurrent runs would write overlapping
+      # business keys into the same landing folders.
+      max_concurrent_runs: 1
+
+      email_notifications:
+        on_failure: ${var.alert_emails}
+
+      # Serverless task environment: the framework wheel from this catalog's
+      # artifacts.wheels Volume (var.hhf_datalab_wheel) + this domain's wheel,
+      # built by the bundle's hhf_etl_wheel artifact — the same mechanism the
+      # pipeline uses (serverless does not honor `--editable`).
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ${var.hhf_datalab_wheel}
+              - ../../../dist/hhf_etl-*.whl
+
+      # Row counts / seed / corruption ratio are SAMPLE knobs, not environment
+      # identity, so their defaults live here; only the volume path is a bundle
+      # variable (it changes per target). Override any of them on a one-off run:
+      #   databricks bundle run hhf_synthetic_data -t dev --params customers=10
+      parameters:
+        - name: output_path
+          default: ${var.hhf_synthetic_root}
+        - name: customers
+          default: "200"
+        - name: products
+          default: "40"
+        - name: conversations
+          default: "100"
+        - name: messages_per_conversation
+          default: "4"
+        - name: seed
+          default: "1"
+        - name: invalid_ratio
+          default: "0.05"
+
+      tasks:
+        - task_key: generate_synthetic_data
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/hhf/generate_synthetic_data.py
+            parameters:
+              - "--output-path"
+              - "{{job.parameters.output_path}}"
+              - "--customers"
+              - "{{job.parameters.customers}}"
+              - "--products"
+              - "{{job.parameters.products}}"
+              - "--conversations"
+              - "{{job.parameters.conversations}}"
+              - "--messages-per-conversation"
+              - "{{job.parameters.messages_per_conversation}}"
+              - "--seed"
+              - "{{job.parameters.seed}}"
+              - "--invalid-ratio"
+              - "{{job.parameters.invalid_ratio}}"
+
+      queue:
+        enabled: true
+
+      permissions: ${var.job_permissions}

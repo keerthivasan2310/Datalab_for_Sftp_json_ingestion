@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: bronze.bronze_chat_messages — INCREMENTAL raw ingest (Auto Loader).
+# Source columns are preserved as-is (no mapping, no business logic). Each
+# file is processed once: SDP owns this streaming table's checkpoint and the
+# Auto Loader schema location (one per flow — separate from customers).
+schema_version: 1
+name: bronze_chat_messages
+comment: Raw chat messages ingested incrementally from the SFTP landing Volume (Auto Loader, JSON).
+source:
+  kind: cloud_files
+  path_conf: datalab.chat_landing_path
+  format: json
+  options:
+    multiLine: "true" # each file is one JSON array of message objects
+    cloudFiles.inferColumnTypes: "true"
+    cloudFiles.schemaEvolutionMode: addNewColumns # new source fields are added, not dropped
+    mode: PERMISSIVE # malformed records never fail the stream …
+    rescuedDataColumn: _rescued_data # … unparsable/mismatched values land here
+  add_lineage: false # lineage is stamped below with this domain's column names
+transform:
+  - function: hhf.add_ingestion_metadata # source_file + ingestion_timestamp
+target:
+  kind: streaming_table

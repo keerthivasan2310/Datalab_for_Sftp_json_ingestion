@@ -1,0 +1,69 @@
+schema_version: 1
+name: silver_orders
+comment: Validated and standardized order records from the Bronze layer.
+
+source:
+  kind: table
+  name: bronze_orders
+  layer: bronze
+  as_stream: true
+
+columns:
+  - name: order_id
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+
+  - name: customer_id
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+
+  - name: amount
+    type: decimal(18,2)
+    quality:
+      - criticality: error
+        check: { function: is_not_null }
+      - criticality: error
+        check:
+          function: is_not_less_than
+          arguments: { limit: 0.01 }
+
+  - name: _rescued_data
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_null }
+
+  - name: source_file
+    type: string
+
+  - name: ingestion_timestamp
+    type: timestamp
+
+  - name: _file_time
+    type: timestamp
+
+transform:
+  - function: sftp_demo.trim_strings
+    args:
+      columns: [order_id, customer_id]
+
+  - function: sftp_demo.normalize_numeric_id
+    args:
+      columns: [customer_id]
+
+quality:
+  quarantine:
+    name: quarantine_orders
+    include_warnings: false
+
+target:
+  kind: streaming_table
+  cdc:
+    keys: [order_id]
+    sequence_by: [_file_time, ingestion_timestamp]
+    scd_type: 1
+    except_columns: [_rescued_data]

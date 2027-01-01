@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sftp_demo_etl"
+version = "0.2.0"
+description = "SFTPCloud data ingestion using the Datalab framework."
+requires-python = ">=3.12,<3.14"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sftp_demo_etl"]

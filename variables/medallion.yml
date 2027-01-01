@@ -1,0 +1,86 @@
+# Bundle variable declarations + defaults for the hhf medallion domain.
+#
+# This file holds DECLARATIONS (name + description + default) only. Per-target
+# VALUES live in targets/<env>.yml (under targets.<env>.variables); access-
+# control variables live in rbac.yml. Included and deep-merged by databricks.yml.
+#
+# NB: a bundle `variables:` block is global — there is no per-target `variables:`
+# file. Anything that differs by environment is set in targets/ instead.
+variables:
+  bronze_schema:
+    description: Schema for raw/ingested data (Bronze).
+    default: bronze
+  silver_schema:
+    description: Schema for cleaned, validated data.
+    default: silver
+  gold_schema:
+    description: Schema for business-level aggregates.
+    default: gold
+  # --- framework wheel distribution ----------------------------------------
+  # The datalab FRAMEWORK ships as a versioned wheel built from the pinned git dep
+  # (make publish-wheel) and published into the `artifacts.wheels` UC Volume
+  # inside the hhf catalog (hhf.artifacts.wheels). The pipeline/job install it
+  # from there (hhf_datalab_wheel below). `datalab_version` is the single version
+  # knob (bump in lockstep with the datalab git tag in pyproject.toml, then
+  # re-publish); the versioned filename lets versions coexist on the volume. The
+  # `hhf_etl` domain wheel is still bundle-built (local).
+  datalab_version:
+    description: Version of the datalab framework wheel installed from each project catalog's artifacts.wheels volume.
+    default: "1.0.0"
+  hhf_datalab_wheel:
+    description: UC Volume path of the framework wheel in the hhf catalog (var.hhf_catalog).
+    default: /Volumes/${var.hhf_catalog}/artifacts/wheels/datalab-${var.datalab_version}-py3-none-any.whl
+  # --- hhf domain: SFTP-landed chat / customers / products ----------------------
+  hhf_catalog:
+    description: Unity Catalog catalog for the hhf domain medallion (bronze/silver/gold schemas).
+    default: hhf
+  hhf_landing_root:
+    description: Volume folder the SFTP transfer lands hhf source files into (read-only for the pipeline).
+    default: /Volumes/${var.hhf_catalog}/bronze/raw_files/sftp_demo_user/landing
+  hhf_chat_landing_path:
+    description: Chat JSON files (incremental, Auto Loader).
+    default: ${var.hhf_landing_root}/chat/
+  hhf_customers_landing_path:
+    description: Customer CSV files (incremental, Auto Loader).
+    default: ${var.hhf_landing_root}/customers/
+  hhf_products_landing_path:
+    description: Product CSV files (full load, batch read every update).
+    default: ${var.hhf_landing_root}/products/
+  # --- hhf domain: synthetic SAMPLE data -------------------------------------
+  # Landing-shaped sample files written by the on-demand hhf_synthetic_data job
+  # (chat/ customers/ products/ under one root). A separate volume from the
+  # SFTP landing one on purpose: sample batches never mix with real transfers.
+  # Provision the volume out-of-band, like every other Volume here:
+  #   databricks volumes create <catalog> <bronze_schema> synthetic MANAGED
+  hhf_synthetic_root:
+    description: UC Volume folder the hhf_synthetic_data job writes sample batches into.
+    default: /Volumes/${var.hhf_catalog}/${var.bronze_schema}/synthetic
+
+    # --- sftp_demo domain -----------------------------------------------------
+    # --- sftp_demo domain -----------------------------------------------------
+  sftp_demo_catalog:
+    description: Unity Catalog catalog for the SFTP Demo medallion.
+    default: sftp_demo
+
+  sftp_demo_datalab_wheel:
+    description: DataLab framework wheel in the SFTP Demo catalog.
+    default: /Volumes/${var.sftp_demo_catalog}/artifacts/wheels/datalab-${var.datalab_version}-py3-none-any.whl
+
+  sftp_demo_customers_sftp_path:
+    description: SFTP customers CSV directory.
+    default: sftp://11ad54902b8f47a6a0b10c0b8fae2524@ap-southeast-1.sftpcloud.io:22/sftp-demo/customers
+
+  sftp_demo_orders_sftp_path:
+    description: SFTP orders JSON directory.
+    default: sftp://11ad54902b8f47a6a0b10c0b8fae2524@ap-southeast-1.sftpcloud.io:22/sftp-demo/orders
+
+  sftp_demo_orders_history_path:
+    description: Old order files for the one-time backfill (outside the live orders folder).
+    default: sftp://11ad54902b8f47a6a0b10c0b8fae2524@ap-southeast-1.sftpcloud.io:22/sftp-demo/orders_history
+
+  # --- operations ------------------------------------------------------------
+  # --- operations ------------------------------------------------------------
+  alert_emails:
+    description: Recipients for scheduled-job failure notifications (empty = no mail; set real addresses per target).
+    type: complex
+    default: []

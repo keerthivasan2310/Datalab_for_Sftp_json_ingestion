@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: silver.silver_products — FULL-LOAD dataset.
+# A materialized view over the (fully reloaded) bronze_products, so every
+# update re-derives silver from the latest complete bronze: products removed
+# from the source file disappear here too (silver is always in sync), and
+# duplicates are resolved by hhf.dedupe_latest (newest updated_at wins).
+# Rejected rows go to quarantine_products with rejection_reason; dqx summary
+# metrics are kept in silver_products_dq_summary.
+schema_version: 1
+name: silver_products
+comment: Validated, de-duplicated product catalogue, re-derived from the latest full load.
+source:
+  kind: table
+  name: bronze_products
+  layer: bronze # batch read (no as_stream): full-load semantics
+columns:
+  - name: product_id
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+  - name: product_name
+    type: string
+    quality:
+      - criticality: error # required column
+        check: { function: is_not_null_and_not_empty }
+  - name: category
+    type: string
+    quality:
+      - criticality: warn
+        check: { function: is_not_null_and_not_empty }
+  - name: price
+    type: decimal(12,2) # non-numeric → NULL (try_cast) → rejected below
+    quality:
+      - criticality: error # NULL or malformed price
+        check: { function: is_not_null }
+      - criticality: error # price must be > 0 (2-decimal money: >= 0.01 ⇔ > 0)
+        check:
+          function: is_not_less_than
+          arguments: { limit: 0.01 }
+  - name: price_raw # original text, quarantine evidence for malformed prices
+    source: price
+    type: string
+  - name: updated_at
+    type: timestamp
+  - name: updated_at_raw
+    source: updated_at
+    type: string
+    quality:
+      - criticality: warn
+        check: { function: is_valid_timestamp }
+  - name: _corrupt_record # malformed CSV line (PERMISSIVE mode)
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_null }
+  - name: source_file
+    type: string
+  - name: ingestion_timestamp
+    type: timestamp
+transform:
+  - function: hhf.normalize_numeric_id
+    args: { columns: [product_id] }
+  - function: hhf.trim_strings
+    args: { columns: [product_name, category] }
+  - function: hhf.lowercase
+    args: { columns: [category] }
+  - function: hhf.dedupe_latest # one row per product_id (NULL ids kept → quarantined)
+    args:
+      keys: [product_id]
+      order_by: [updated_at, ingestion_timestamp]
+quality:
+  checks:
+    - name: product_id_is_unique # duplicate-record validation (post-dedupe guard)
+      criticality: error
+      check:
+        function: is_unique
+        arguments: { columns: [product_id] }
+  quarantine:
+    name: quarantine_products
+    include_warnings: false
+  metrics:
+    summary: true # silver_products_dq_summary: dqx row totals per run
+target:
+  kind: materialized_view

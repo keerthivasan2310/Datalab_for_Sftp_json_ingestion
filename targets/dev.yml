@@ -1,0 +1,15 @@
+# dev target — development copies: resources get a '[dev <user>]' prefix.
+targets:
+  dev:
+    mode: development
+    default: true
+
+    workspace:
+      host: https://dbc-d428ea5c-d923.cloud.databricks.com
+
+    variables:
+      reader_group: users
+      engineer_group: users
+
+      # SFTP Demo
+      sftp_demo_catalog: sftp_demo

@@ -1,0 +1,22 @@
+schema_version: 1
+name: gold_recon_summary
+comment: PASS/FAIL reconciliation across bronze, silver, quarantine and gold.
+
+source:
+  kind: table
+  name: bronze_orders
+  layer: bronze
+
+transform:
+  - function: sftp_demo.reconciliation
+    tables:
+      bronze_customers: {name: bronze_customers, layer: bronze}
+      silver_orders: {name: silver_orders, layer: silver}
+      silver_customers: {name: silver_customers, layer: silver}
+      quarantine_orders: {name: quarantine_orders, layer: silver}
+      quarantine_customers: {name: quarantine_customers, layer: silver}
+      gold_customer: {name: gold_customer_order_summary, layer: gold}
+      gold_city: {name: gold_city_sales_summary, layer: gold}
+
+target:
+  kind: materialized_view

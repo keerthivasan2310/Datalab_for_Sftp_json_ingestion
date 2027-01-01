@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: silver.silver_chat_messages — one row per message_id (SCD1),
+# incremental from bronze_chat_messages. Rejected rows (missing ids,
+# unsupported roles such as 'system', invalid timestamps, malformed JSON) go
+# to quarantine_chat_messages with every failed rule in rejection_reason.
+# AUTO CDC de-duplicates: a message re-delivered in a later file updates its
+# row instead of adding a second one. Nothing is ever deleted.
+schema_version: 1
+name: silver_chat_messages
+comment: Validated, de-duplicated chat messages (one row per message_id, SCD1).
+source:
+  kind: table
+  name: bronze_chat_messages
+  layer: bronze
+  as_stream: true
+columns:
+  - name: conversation_id
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+  - name: message_id
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null_and_not_empty }
+  - name: user_id
+    type: bigint
+  - name: role
+    type: string
+    quality:
+      - criticality: error # only the two business roles reach silver
+        check:
+          function: is_not_null_and_is_in_list
+          arguments:
+            allowed: ["'user'", "'assistant'"] # quoted: dqx >= 0.16 literals
+  - name: message
+    type: string
+  - name: message_timestamp
+    source: timestamp
+    type: timestamp
+  - name: timestamp_raw # original text, kept as quarantine evidence
+    source: timestamp
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_not_null }
+      - criticality: error # "not-a-timestamp" is rejected
+        check: { function: is_valid_timestamp }
+  - name: _rescued_data # Auto Loader: fields of a malformed JSON record
+    type: string
+    quality:
+      - criticality: error
+        check: { function: is_null }
+  - name: source_file
+    type: string
+  - name: ingestion_timestamp
+    type: timestamp
+transform:
+  - function: hhf.trim_strings
+    args: { columns: [conversation_id, message_id, role, message] }
+quality:
+  quarantine:
+    name: quarantine_chat_messages
+    include_warnings: false
+target:
+  kind: streaming_table
+  cdc:
+    keys: [message_id]
+    sequence_by: [message_timestamp, ingestion_timestamp] # NULL-free: invalid ts are quarantined
+    scd_type: 1
+    except_columns: [_rescued_data, timestamp_raw] # always NULL / redundant on valid rows

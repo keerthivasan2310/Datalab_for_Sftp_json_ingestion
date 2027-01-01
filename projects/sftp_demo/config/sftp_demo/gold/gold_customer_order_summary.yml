@@ -1,0 +1,14 @@
+schema_version: 1
+name: gold_customer_order_summary
+comment: Customer-wise order count, total order amount and average order amount.
+
+source:
+  kind: table
+  name: silver_orders
+  layer: silver
+
+transform:
+  - function: sftp_demo.customer_order_summary
+
+target:
+  kind: materialized_view

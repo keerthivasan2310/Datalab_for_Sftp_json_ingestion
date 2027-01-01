@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../../../schemas/table_config.schema.json
+#
+# Target table: bronze.bronze_customers — INCREMENTAL raw ingest (Auto Loader, CSV).
+# Column names are inferred from the header; values are kept as the original
+# STRINGS (inferColumnTypes off) so bronze is a faithful copy of the file —
+# typing happens in silver. SDP owns the checkpoint + schema location.
+schema_version: 1
+name: bronze_customers
+comment: Raw customer records ingested incrementally from the SFTP landing Volume (Auto Loader, CSV).
+source:
+  kind: cloud_files
+  path_conf: datalab.customers_landing_path
+  format: csv
+  options:
+    header: "true"
+    cloudFiles.inferColumnTypes: "false" # raw fidelity: "1001.0" stays "1001.0"
+    cloudFiles.schemaEvolutionMode: addNewColumns
+    mode: PERMISSIVE
+    rescuedDataColumn: _rescued_data # extra/misaligned fields of malformed rows
+  add_lineage: false
+transform:
+  - function: hhf.add_ingestion_metadata
+target:
+  kind: streaming_table
